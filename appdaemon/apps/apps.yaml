@@ -1,0 +1,14 @@
+ourgroceries_organizer:
+  module: ourgroceries_organizer
+  class: OurGroceriesOrganizer
+  # --- Credentials & config ---
+  og_username: !secret og_username
+  og_password: !secret og_password
+  og_list_id: !secret og_list_id
+  openrouter_api_key: !secret openrouter_api_key
+  openrouter_model: mistralai/mistral-medium-3.1
+  # How often to re-run, in minutes. Set to 0 to disable the schedule
+  # and only run when the button is pressed.
+  interval_minutes: 0
+  # Home Assistant input_button that triggers a run when pressed.
+  trigger_entity: input_button.organize_groceries

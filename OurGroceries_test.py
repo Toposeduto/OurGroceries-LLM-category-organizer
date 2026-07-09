@@ -113,8 +113,7 @@ async def main(verbose=False):
     async with aiohttp.ClientSession() as session:
         result = await reorganize_with_llm(session, item_names, categories)
 
-    if verbose: print('\nLLM reorganization result:\n')
-    if verbose: print(result)
+    if verbose: print(f'\nLLM reorganization result:\n{result}')
 
     assignments = parse_llm_json(result)
 
