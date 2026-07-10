@@ -45,6 +45,27 @@ def extract_uncategorized_items(list_data):
     ]
 
 
+def extract_all_items(list_data):
+    """Return dicts with id, value and categoryId for every item on the list."""
+    items = list_data.get('list', {}).get('items', [])
+    return [
+        {
+            'id': item.get('id', ''),
+            'value': item.get('value', ''),
+            'categoryId': item.get('categoryId', ''),
+        }
+        for item in items
+        if item.get('value') and item.get('id')
+    ]
+
+
+def capitalize_first(value):
+    """Return value with its first letter uppercased, leaving the rest intact."""
+    if not value:
+        return value
+    return value[0].upper() + value[1:]
+
+
 def parse_llm_json(text):
     """Parse a JSON object from an LLM response, tolerating markdown code fences."""
     text = text.strip()
@@ -72,19 +93,18 @@ class OurGroceriesOrganizer(ad.ADBase):
         self.openrouter_model = self.args.get(
             'openrouter_model', 'mistralai/mistral-medium-3.1'
         )
-        interval_minutes = int(self.args.get('interval_minutes', 0))
+        run_time = self.args.get('run_time')
         trigger_entity = self.args.get('trigger_entity')
 
         self.og = OurGroceries(self.username, self.password)
 
-        # Optionally run on a schedule (set interval_minutes > 0 to enable).
-        if interval_minutes > 0:
-            self.adapi.run_in(self.run_organize, 15)
-            self.adapi.run_every(
-                self.run_organize,
-                'now+30',
-                interval_minutes * 60,
-            )
+        # Run once a day at the configured time. If run_time is not set in
+        # apps.yaml, no daily schedule is registered.
+        if run_time:
+            self.adapi.run_daily(self.run_organize, run_time)
+            self.adapi.log(f'Scheduled daily organize at {run_time}')
+        else:
+            self.adapi.log('No run_time configured; daily schedule disabled.')
 
         # Run when a Home Assistant input_button is pressed.
         if trigger_entity:
@@ -105,6 +125,21 @@ class OurGroceriesOrganizer(ad.ADBase):
 
     async def run_organize(self, kwargs):
         await self.organize()
+
+    async def capitalize_all_items(self, list_data):
+        """Uppercase the first letter of every item on the list."""
+        items = extract_all_items(list_data)
+        changed = 0
+        for item in items:
+            new_value = capitalize_first(item['value'])
+            if new_value == item['value']:
+                continue
+            await self.og.change_item_on_list(
+                self.list_id, item['id'], item['categoryId'], new_value
+            )
+            self.adapi.log(f'Capitalized {item["value"]!r} -> {new_value!r}')
+            changed += 1
+        self.adapi.log(f'Capitalized {changed} item(s).')
 
     async def reorganize_with_llm(self, session, items, categories):
         """Ask an LLM via OpenRouter to assign each item to a category."""
@@ -138,6 +173,13 @@ class OurGroceriesOrganizer(ad.ADBase):
         try:
             await self.og.login()
 
+            list_data = await self.og.get_list_items(list_id=self.list_id)
+
+            # Capitalize the first letter of every item on the list
+            # (categorized and uncategorized).
+            await self.capitalize_all_items(list_data)
+
+            # Re-fetch so downstream logic sees the updated values.
             list_data = await self.og.get_list_items(list_id=self.list_id)
             category_data = await self.og.get_category_items()
 

@@ -48,6 +48,27 @@ def extract_uncategorized_items(list_data):
     ]
 
 
+def extract_all_items(list_data):
+    """Return dicts with id, value and categoryId for every item on the list."""
+    items = list_data.get('list', {}).get('items', [])
+    return [
+        {
+            'id': item.get('id', ''),
+            'value': item.get('value', ''),
+            'categoryId': item.get('categoryId', ''),
+        }
+        for item in items
+        if item.get('value') and item.get('id')
+    ]
+
+
+def capitalize_first(value):
+    """Return value with its first letter uppercased, leaving the rest intact."""
+    if not value:
+        return value
+    return value[0].upper() + value[1:]
+
+
 def parse_llm_json(text):
     """Parse a JSON object from an LLM response, tolerating markdown code fences."""
     text = text.strip()
@@ -90,9 +111,32 @@ async def reorganize_with_llm(session, items, categories):
     return data['choices'][0]['message']['content']
 
 
+async def capitalize_all_items(list_data, verbose=False):
+    """Uppercase the first letter of every item on the list."""
+    items = extract_all_items(list_data)
+    changed = 0
+    for item in items:
+        new_value = capitalize_first(item['value'])
+        if new_value == item['value']:
+            continue
+        await og.change_item_on_list(
+            list_id, item['id'], item['categoryId'], new_value
+        )
+        if verbose: print(f'Capitalized {item["value"]!r} -> {new_value!r}')
+        changed += 1
+    print(f'Capitalized {changed} item(s).')
+
+
 async def main(verbose=False):
     await og.login()
 
+    list_data = await og.get_list_items(list_id=list_id)
+
+    # Capitalize the first letter of every item on the list
+    # (categorized and uncategorized).
+    await capitalize_all_items(list_data, verbose=verbose)
+
+    # Re-fetch so downstream logic sees the updated values.
     list_data = await og.get_list_items(list_id=list_id)
     category_data = await og.get_category_items()
 
