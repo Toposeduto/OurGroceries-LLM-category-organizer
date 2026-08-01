@@ -9,5 +9,3 @@ ourgroceries_organizer:
   openrouter_model: mistralai/mistral-medium-3.1
   # Time of day (HH:MM:SS) to run automatically, every day.
   run_time: "04:00:00"
-  # Home Assistant input_button that triggers a run when pressed.
-  trigger_entity: input_button.organize_groceries

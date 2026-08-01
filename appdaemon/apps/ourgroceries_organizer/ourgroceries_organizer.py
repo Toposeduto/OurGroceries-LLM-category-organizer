@@ -10,6 +10,7 @@ configuration under `python_packages` (aiohttp ships with AppDaemon):
       - ourgroceries
 """
 import json
+import re
 
 import aiohttp
 from ourgroceries import OurGroceries
@@ -66,6 +67,17 @@ def capitalize_first(value):
     return value[0].upper() + value[1:]
 
 
+def split_on_conjunction(value):
+    """Split an item joined with a standalone 'e' (Italian for 'and').
+
+    'Pollo e fagiolini' -> ['Pollo', 'fagiolini'].
+    Items without a standalone 'e' are returned unchanged.
+    """
+    parts = [p.strip() for p in re.split(r'\be\b', value, flags=re.IGNORECASE)]
+    parts = [p for p in parts if p]
+    return parts if len(parts) > 1 else [value]
+
+
 def parse_llm_json(text):
     """Parse a JSON object from an LLM response, tolerating markdown code fences."""
     text = text.strip()
@@ -94,7 +106,6 @@ class OurGroceriesOrganizer(ad.ADBase):
             'openrouter_model', 'mistralai/mistral-medium-3.1'
         )
         run_time = self.args.get('run_time')
-        trigger_entity = self.args.get('trigger_entity')
 
         self.og = OurGroceries(self.username, self.password)
 
@@ -106,25 +117,34 @@ class OurGroceriesOrganizer(ad.ADBase):
         else:
             self.adapi.log('No run_time configured; daily schedule disabled.')
 
-        # Run when a Home Assistant input_button is pressed.
-        if trigger_entity:
-            self.adapi.listen_state(self.on_button_press, trigger_entity)
-            self.adapi.log(f'Listening for presses on {trigger_entity}')
+        # Listen for a custom event so you can trigger a run from Home
+        # Assistant (Developer Tools -> Events -> 'ourgroceries.organize').
+        self.adapi.listen_event(self.event_organize, 'ourgroceries.organize')
 
-        # Also expose a service so you can trigger it manually / from HA.
-        self.adapi.register_service(
-            'ourgroceries/organize', self.service_organize
-        )
-
-    async def on_button_press(self, entity, attribute, old, new, kwargs):
-        # An input_button press updates its state to a new timestamp.
-        await self.organize()
-
-    async def service_organize(self, namespace, domain, service, kwargs):
+    async def event_organize(self, event_name, data, kwargs):
         await self.organize()
 
     async def run_organize(self, kwargs):
         await self.organize()
+
+    async def split_items(self, list_data):
+        """Split items joined with 'e' (and) into separate items."""
+        items = extract_all_items(list_data)
+        split_count = 0
+        for item in items:
+            parts = split_on_conjunction(item['value'])
+            if len(parts) == 1:
+                continue
+            await self.og.remove_item_from_list(self.list_id, item['id'])
+            for part in parts:
+                await self.og.add_item_to_list(
+                    self.list_id,
+                    part,
+                    category=item['categoryId'] or 'uncategorized',
+                )
+            self.adapi.log(f"Split {item['value']!r} -> {parts}")
+            split_count += 1
+        self.adapi.log(f'Split {split_count} item(s).')
 
     async def capitalize_all_items(self, list_data):
         """Uppercase the first letter of every item on the list."""
@@ -173,6 +193,12 @@ class OurGroceriesOrganizer(ad.ADBase):
         try:
             await self.og.login()
 
+            list_data = await self.og.get_list_items(list_id=self.list_id)
+
+            # Split items like 'Pollo e fagiolini' into separate items.
+            await self.split_items(list_data)
+
+            # Re-fetch so downstream logic sees the updated items.
             list_data = await self.og.get_list_items(list_id=self.list_id)
 
             # Capitalize the first letter of every item on the list

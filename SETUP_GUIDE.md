@@ -7,8 +7,7 @@ An AppDaemon app that automatically categorizes and capitalizes items on an
 It can run:
 
 - **On a daily schedule** (e.g. every night at 04:00).
-- **On demand** when a Home Assistant `input_button` is pressed.
-- **Via a service call** (`ourgroceries/organize`).
+- **On demand** by firing the `ourgroceries.organize` event from Home Assistant.
 
 ---
 
@@ -91,8 +90,6 @@ ourgroceries_organizer:
   openrouter_model: mistralai/mistral-medium-3.1
   # Time of day (HH:MM:SS) to run automatically, every day.
   run_time: "04:00:00"
-  # Home Assistant input_button that triggers a run when pressed.
-  trigger_entity: input_button.organize_groceries
 ```
 
 ### Option reference
@@ -107,7 +104,6 @@ ourgroceries_organizer:
 | `openrouter_api_key` | ✅ | Your OpenRouter API key. |
 | `openrouter_model` | ⬜ | LLM model slug. Defaults to `mistralai/mistral-medium-3.1`. |
 | `run_time` | ⬜ | Daily run time `HH:MM:SS`. Omit to disable the schedule. |
-| `trigger_entity` | ⬜ | HA entity (e.g. an `input_button`) that triggers a run when its state changes. |
 
 ---
 
@@ -142,43 +138,25 @@ Notes:
 
 ---
 
-## 7. (Optional) Create the trigger button in Home Assistant
-
-To run on demand from a dashboard, add an `input_button` helper.
-
-**Settings → Devices & Services → Helpers → Create Helper → Button**, name it
-"Organize Groceries". This creates `input_button.organize_groceries` — the same
-entity referenced by `trigger_entity` in step 5.
-
-Or via YAML:
-
-```yaml
-input_button:
-  organize_groceries:
-    name: Organize Groceries
-```
-
-Add a button card to your dashboard pointing at that entity.
-
----
-
-## 8. Restart and verify
+## 7. Restart and verify
 
 1. Restart the **AppDaemon** add-on.
 2. Open the AppDaemon **log** (add-on **Log** tab). On startup you should see:
    - `Scheduled daily organize at 04:00:00` (if `run_time` is set)
-   - `Listening for presses on input_button.organize_groceries` (if configured)
-3. Trigger a run by pressing the button, and watch the log for lines like:
+3. Trigger a run, and watch the log for lines like:
    - `Found N uncategorized items and M categories.`
    - `Updated 'Milk' -> Dairy`
    - `Capitalized 'milk' -> 'Milk'`
 
-### Manual trigger via service
+### Manual trigger via event
 
-You can also call the registered service from **Developer Tools → Actions**:
+Fire the `ourgroceries.organize` event from **Developer Tools → Events**
+(event type: `ourgroceries.organize`), or from an automation:
 
 ```yaml
-action: ourgroceries/organize
+action: fire_event
+data:
+  event_type: ourgroceries.organize
 ```
 
 ---
@@ -188,11 +166,13 @@ action: ourgroceries/organize
 On each run the app:
 
 1. Logs in to OurGroceries.
-2. Capitalizes the first letter of every item on the list.
-3. Fetches the list's categories and any **uncategorized** items.
-4. Asks the configured OpenRouter LLM to map each uncategorized item to one of
+2. Splits items joined with a standalone `e` (Italian "and") into separate
+   items, e.g. `Pollo e fagiolini` becomes `Pollo` and `fagiolini`.
+3. Capitalizes the first letter of every item on the list.
+4. Fetches the list's categories and any **uncategorized** items.
+5. Asks the configured OpenRouter LLM to map each uncategorized item to one of
    the existing categories.
-5. Applies the category assignments back to the list.
+6. Applies the category assignments back to the list.
 
 Items already assigned to a category are left in place (only their
 capitalization may change). Categories are **not** created automatically — the
@@ -209,7 +189,6 @@ LLM only chooses from categories that already exist on your list.
 | `OpenRouter error 401` | Invalid or missing `openrouter_api_key`. |
 | `Skipping 'X': no matching category` | The LLM returned a category name that doesn't exist on your list. Add that category in OurGroceries. |
 | Nothing happens on schedule | Check `run_time` format is `HH:MM:SS` and the add-on is running. |
-| Button press does nothing | Verify `trigger_entity` matches the real entity id. |
 | No items updated | There may be no uncategorized items — the log will say so. |
 
 Enable more detail by watching the AppDaemon log while triggering a manual run.

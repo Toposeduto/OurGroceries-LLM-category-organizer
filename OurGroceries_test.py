@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import re
 
 import aiohttp
 from ourgroceries import OurGroceries
@@ -69,6 +70,17 @@ def capitalize_first(value):
     return value[0].upper() + value[1:]
 
 
+def split_on_conjunction(value):
+    """Split an item joined with a standalone 'e' (Italian for 'and').
+
+    'Pollo e fagiolini' -> ['Pollo', 'fagiolini'].
+    Items without a standalone 'e' are returned unchanged.
+    """
+    parts = [p.strip() for p in re.split(r'\be\b', value, flags=re.IGNORECASE)]
+    parts = [p for p in parts if p]
+    return parts if len(parts) > 1 else [value]
+
+
 def parse_llm_json(text):
     """Parse a JSON object from an LLM response, tolerating markdown code fences."""
     text = text.strip()
@@ -111,6 +123,24 @@ async def reorganize_with_llm(session, items, categories):
     return data['choices'][0]['message']['content']
 
 
+async def split_items(list_data, verbose=False):
+    """Split items joined with 'e' (and) into separate items."""
+    items = extract_all_items(list_data)
+    split_count = 0
+    for item in items:
+        parts = split_on_conjunction(item['value'])
+        if len(parts) == 1:
+            continue
+        await og.remove_item_from_list(list_id, item['id'])
+        for part in parts:
+            await og.add_item_to_list(
+                list_id, part, category=item['categoryId'] or 'uncategorized'
+            )
+        if verbose: print(f"Split {item['value']!r} -> {parts}")
+        split_count += 1
+    print(f'Split {split_count} item(s).')
+
+
 async def capitalize_all_items(list_data, verbose=False):
     """Uppercase the first letter of every item on the list."""
     items = extract_all_items(list_data)
@@ -130,6 +160,12 @@ async def capitalize_all_items(list_data, verbose=False):
 async def main(verbose=False):
     await og.login()
 
+    list_data = await og.get_list_items(list_id=list_id)
+
+    # Split items like 'Pollo e fagiolini' into separate items.
+    await split_items(list_data, verbose=verbose)
+
+    # Re-fetch so downstream logic sees the updated items.
     list_data = await og.get_list_items(list_id=list_id)
 
     # Capitalize the first letter of every item on the list
