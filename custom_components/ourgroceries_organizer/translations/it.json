@@ -1,0 +1,153 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Account OurGroceries",
+        "description": "Accedi con la stessa email e password che usi nell'app OurGroceries.",
+        "data": {
+          "username": "Email",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "Il tuo indirizzo email OurGroceries.",
+          "password": "La tua password OurGroceries."
+        }
+      },
+      "lists": {
+        "title": "Liste da organizzare",
+        "description": "Seleziona le liste della spesa che vuoi gestire con questa integrazione.",
+        "data": {
+          "lists": "Liste"
+        }
+      },
+      "todo": {
+        "title": "Entità todo per {list}",
+        "description": "Seleziona l'entità todo OurGroceries per {list}. Viene usata solo come segnale quando aggiungi articoli; lasciala vuota per disattivare l'avvio automatico su questa lista.",
+        "data": {
+          "todo_entity": "Entità todo"
+        }
+      },
+      "llm": {
+        "title": "OpenRouter",
+        "description": "L'LLM normalizza i nomi e assegna le categorie esistenti. Va bene anche una chiave gratuita di OpenRouter.",
+        "data": {
+          "openrouter_api_key": "Chiave API",
+          "openrouter_model": "Modello"
+        },
+        "data_description": {
+          "openrouter_api_key": "Crea una chiave su openrouter.ai/keys.",
+          "openrouter_model": "Slug del modello OpenRouter."
+        }
+      },
+      "schedule": {
+        "title": "Orario e comportamento",
+        "description": "Scegli quando eseguire il riordino notturno e quanto attendere dopo l'ultimo articolo aggiunto.",
+        "data": {
+          "run_at": "Orario del riordino notturno",
+          "debounce_seconds": "Attesa dopo un'aggiunta (secondi)",
+          "run_on_start": "Esegui all'avvio di Home Assistant",
+          "quantity_merge": "Normalizza quantità e unisci duplicati"
+        },
+        "data_description": {
+          "debounce_seconds": "Attendi questo tempo dopo l'ultima aggiunta prima di eseguire.",
+          "run_on_start": "Esegui a ogni avvio di Home Assistant, anche senza modifiche.",
+          "quantity_merge": "Riscrivi gli articoli come Nome (n) e unisci varianti di plurale o ortografia."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Riautenticazione",
+        "description": "La password di {username} non funziona più. Inserisci quella attuale.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Email o password non validi.",
+      "cannot_connect": "Impossibile raggiungere OurGroceries.",
+      "unknown": "Errore imprevisto.",
+      "no_lists": "Nessuna lista della spesa trovata su questo account.",
+      "no_api_key": "La chiave API di OpenRouter è obbligatoria.",
+      "duplicate_todo_entity": "Ogni lista deve usare un'entità todo diversa.",
+      "invalid_todo_entity": "Seleziona un'entità todo."
+    },
+    "abort": {
+      "already_configured": "Questo account è già configurato.",
+      "reauth_successful": "Riautenticazione completata."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Liste da organizzare",
+        "description": "Seleziona le liste della spesa che vuoi gestire con questa integrazione.",
+        "data": {
+          "lists": "Liste"
+        }
+      },
+      "todo": {
+        "title": "Entità todo per {list}",
+        "description": "Seleziona l'entità todo OurGroceries per {list}. Lasciala vuota per disattivare l'avvio automatico su questa lista.",
+        "data": {
+          "todo_entity": "Entità todo"
+        }
+      },
+      "settings": {
+        "title": "LLM, orario e comportamento",
+        "description": "Lascia vuota la chiave API per mantenere quella attuale.",
+        "data": {
+          "openrouter_api_key": "Chiave API",
+          "openrouter_model": "Modello",
+          "run_at": "Orario del riordino notturno",
+          "debounce_seconds": "Attesa dopo un'aggiunta (secondi)",
+          "run_on_start": "Esegui all'avvio di Home Assistant",
+          "quantity_merge": "Normalizza quantità e unisci duplicati"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Email o password non validi.",
+      "cannot_connect": "Impossibile raggiungere OurGroceries.",
+      "unknown": "Errore imprevisto.",
+      "no_lists": "Seleziona almeno una lista della spesa.",
+      "no_api_key": "La chiave API di OpenRouter è obbligatoria.",
+      "duplicate_todo_entity": "Ogni lista deve usare un'entità todo diversa.",
+      "invalid_todo_entity": "Seleziona un'entità todo."
+    }
+  },
+  "entity": {
+    "button": {
+      "organize": {
+        "name": "Organizza"
+      }
+    },
+    "sensor": {
+      "uncategorized": {
+        "name": "Articoli senza categoria"
+      },
+      "last_organized": {
+        "name": "Ultimo riordino"
+      }
+    }
+  },
+  "services": {
+    "organize": {
+      "name": "Organizza liste",
+      "description": "Divide, normalizza, capitalizza e categorizza una o più liste OurGroceries.",
+      "fields": {
+        "entry_id": {
+          "name": "Account",
+          "description": "Limita l'esecuzione a un account configurato."
+        },
+        "list_id": {
+          "name": "Lista",
+          "description": "Organizza solo questa lista. Lascia vuoto per tutte le liste configurate."
+        },
+        "dry_run": {
+          "name": "Prova senza scrivere",
+          "description": "Registra le modifiche previste senza scrivere su OurGroceries."
+        }
+      }
+    }
+  }
+}

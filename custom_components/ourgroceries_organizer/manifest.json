@@ -1,0 +1,13 @@
+{
+  "domain": "ourgroceries_organizer",
+  "name": "OurGroceries Organizer",
+  "codeowners": ["@Toposeduto"],
+  "config_flow": true,
+  "documentation": "https://github.com/Toposeduto/OurGroceries-LLM-category-organizer",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Toposeduto/OurGroceries-LLM-category-organizer/issues",
+  "loggers": ["ourgroceries"],
+  "requirements": ["ourgroceries>=1.7.0"],
+  "after_dependencies": ["ourgroceries"],
+  "version": "0.1.0"
+}

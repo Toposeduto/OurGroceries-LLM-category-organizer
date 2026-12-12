@@ -12,3 +12,14 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Local CLI state
+.og_state.json
+*.og_state.json
+
+# macOS
+.DS_Store

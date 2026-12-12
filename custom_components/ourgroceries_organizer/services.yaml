@@ -1,0 +1,28 @@
+organize:
+  name: Organize lists
+  description: >-
+    Split joined items, normalize quantities and duplicates, capitalize names
+    and assign existing categories on one or more OurGroceries lists.
+  fields:
+    entry_id:
+      name: Account
+      description: Limit the run to one configured OurGroceries account.
+      advanced: true
+      selector:
+        config_entry:
+          integration: ourgroceries_organizer
+    list_id:
+      name: List
+      description: >-
+        Organize only this list ID. Leave empty to organize every configured
+        list.
+      advanced: true
+      selector:
+        text:
+    dry_run:
+      name: Dry run
+      description: >-
+        Log the planned changes without writing anything to OurGroceries.
+      default: false
+      selector:
+        boolean:
