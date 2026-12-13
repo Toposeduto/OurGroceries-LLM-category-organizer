@@ -173,6 +173,7 @@ The pipeline tests need no Home Assistant. The Home Assistant-level tests
 
 ## Troubleshooting
 
+- **"Unexpected error" / "Errore imprevisto" when entering email and password** — OurGroceries replied in a format the `ourgroceries` package could not parse. Home Assistant's own OurGroceries integration pins `ourgroceries==1.6.0`, and this integration works with both 1.6.0 and 1.7.0; if an old or broken package version is installed, or the OurGroceries site changed, login cannot scrape the account pages. Restart Home Assistant so the package is reinstalled, then retry. If the form now shows "replied in an unexpected format", check the log for `Unexpected error validating OurGroceries login` and report the traceback — the site may have changed.
 - **Nothing runs after adding an item** — make sure the list has a todo entity mapped, that it is the official OurGroceries entity, and that the state (item count) actually increased. Only additions trigger; renames, check-offs and deletions don't. Use the nightly run or the button.
 - **Duplicates are merged wrongly** — try the service with `dry_run: true` and check the log. Canonical names are cached; a wrong one stays until you edit the item or clear the entry's storage file (`.storage/ourgroceries_organizer.<entry_id>`), or remove and re-add the entry.
 - **Items are not categorized** — the account must already have categories; the integration never creates them, and it only assigns names the LLM returns from the existing list.

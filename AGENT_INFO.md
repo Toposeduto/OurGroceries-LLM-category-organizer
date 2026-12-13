@@ -46,6 +46,11 @@ Detection is event-driven: the integration listens to the official
   coordinator. The baseline is what prevents self-trigger loops.
 - Unload must cancel the state listener, nightly timer and every debounce
   timer, and remove the service when the last entry unloads.
+- `GroceryClient` must work with both `ourgroceries` 1.6.0 and 1.7.0:
+  1.6.0's constructor takes no `timeout` argument (HA's official
+  integration pins that version), and scraping failures from either
+  version are re-raised as `LoginParseError` so the flows can show a
+  specific message instead of "unexpected error".
 
 ## Commands
 
@@ -65,6 +70,12 @@ tests are skipped when the HA test plugin is absent. Do not add HA imports to
 
 ## Manifest notes
 
-`manifest.json` declares `requirements: ["ourgroceries>=1.7.0"]` and
-`after_dependencies: ["ourgroceries"]`. Bump `version` and the matching
-`VERSION` in `const.py` together.
+`manifest.json` declares `requirements: ["ourgroceries>=1.6.0"]` and
+`after_dependencies: ["ourgroceries"]`. The range must keep including
+1.6.0: HA's own OurGroceries integration pins `ourgroceries==1.6.0`,
+and a range that excludes it makes the two integrations reinstall
+different versions of the package on every restart. `GroceryClient`
+must therefore keep working with a constructor that has no `timeout`
+argument, and page-scraping failures from either version are re-raised
+as `LoginParseError`. Bump `version` and the matching `VERSION` in
+`const.py` together.

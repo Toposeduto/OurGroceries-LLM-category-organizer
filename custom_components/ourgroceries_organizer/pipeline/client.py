@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import logging
 
 from ourgroceries import OurGroceries
@@ -10,20 +11,61 @@ from ..models import CategorySet, GroceryItem, ListMeta
 
 _LOGGER = logging.getLogger(__name__)
 
+# Errors the ``ourgroceries`` package raises when its scraping of the
+# OurGroceries pages does not match (an old package version, or a changed
+# site). They are re-raised as ``LoginParseError`` so callers can show an
+# actionable message instead of a generic "unexpected error".
+_SCRAPE_ERRORS = (IndexError, KeyError, ValueError, TypeError)
+
+
+class LoginParseError(Exception):
+    """OurGroceries answered, but not in the format the package expects."""
+
+
+def _accepts_timeout() -> bool:
+    """Whether the installed ``OurGroceries`` supports the timeout argument.
+
+    Home Assistant's own OurGroceries integration pins
+    ``ourgroceries==1.6.0``, which predates that argument, so this
+    integration must work with both versions.
+    """
+    try:
+        parameters = inspect.signature(OurGroceries.__init__).parameters
+    except (TypeError, ValueError):  # pragma: no cover - defensive
+        return True
+    return "timeout" in parameters
+
 
 class GroceryClient:
     """Normalize the raw OurGroceries payloads into small dataclasses."""
 
     def __init__(self, username: str, password: str, timeout: int = 30) -> None:
-        self._og = OurGroceries(username, password, timeout=timeout)
+        if _accepts_timeout():
+            self._og = OurGroceries(username, password, timeout=timeout)
+        else:
+            _LOGGER.warning(
+                "The installed ourgroceries package does not support a timeout;"
+                " using the package default (ourgroceries>=1.7.0 adds one)"
+            )
+            self._og = OurGroceries(username, password)
 
     async def async_login(self) -> None:
         """Log in (the library also re-logs automatically on expiry)."""
-        await self._og.login()
+        try:
+            await self._og.login()
+        except _SCRAPE_ERRORS as err:
+            raise LoginParseError(
+                "OurGroceries did not answer in the expected format"
+            ) from err
 
     async def async_get_lists_meta(self) -> dict[str, ListMeta]:
         """Return shopping lists keyed by list id."""
-        data = await self._og.get_my_lists()
+        try:
+            data = await self._og.get_my_lists()
+        except _SCRAPE_ERRORS as err:
+            raise LoginParseError(
+                "OurGroceries did not answer in the expected format"
+            ) from err
         raw_lists = data.get("shoppingLists") or []
         dead = set(data.get("deadListIds") or [])
         result: dict[str, ListMeta] = {}

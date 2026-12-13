@@ -27,7 +27,7 @@ from .const import (
     SERVICE_ORGANIZE,
 )
 from .coordinator import OrganizerCoordinator
-from .pipeline.client import GroceryClient
+from .pipeline.client import GroceryClient, LoginParseError
 from .pipeline.llm import OpenRouterClient
 from .pipeline.organizer import Organizer
 from .runtime import OrganizerRuntime
@@ -65,6 +65,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         ) from err
     except (TimeoutError, ClientError) as err:
         raise ConfigEntryNotReady(f"Could not reach OurGroceries: {err}") from err
+    except LoginParseError as err:
+        raise ConfigEntryError(
+            "OurGroceries answered in an unexpected format; the ourgroceries "
+            "package may be outdated or the site changed"
+        ) from err
 
     available = {
         list_id: lists_meta[list_id].name

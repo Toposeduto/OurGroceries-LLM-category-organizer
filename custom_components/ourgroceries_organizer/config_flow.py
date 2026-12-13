@@ -53,7 +53,7 @@ from .const import (
     MAX_DEBOUNCE_SECONDS,
     MIN_DEBOUNCE_SECONDS,
 )
-from .pipeline.client import GroceryClient
+from .pipeline.client import GroceryClient, LoginParseError
 from .schemas import Optional, Required, Schema
 
 _LOGGER = logging.getLogger(__name__)
@@ -123,6 +123,8 @@ class OurGroceriesOrganizerConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = "invalid_auth"
             except (TimeoutError, ClientError):
                 errors["base"] = "cannot_connect"
+            except LoginParseError:
+                errors["base"] = "unexpected_response"
             except Exception:
                 _LOGGER.exception("Unexpected error validating OurGroceries login")
                 errors["base"] = "unknown"
@@ -333,6 +335,8 @@ class OurGroceriesOrganizerConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = "invalid_auth"
             except (TimeoutError, ClientError):
                 errors["base"] = "cannot_connect"
+            except LoginParseError:
+                errors["base"] = "unexpected_response"
             except Exception:
                 _LOGGER.exception("Unexpected error during reauthentication")
                 errors["base"] = "unknown"
@@ -431,6 +435,8 @@ class OurGroceriesOrganizerOptionsFlow(OptionsFlow):
             errors["base"] = "invalid_auth"
         except (TimeoutError, ClientError):
             errors["base"] = "cannot_connect"
+        except LoginParseError:
+            errors["base"] = "unexpected_response"
         except Exception:
             _LOGGER.exception("Unexpected error loading lists for options")
             errors["base"] = "unknown"

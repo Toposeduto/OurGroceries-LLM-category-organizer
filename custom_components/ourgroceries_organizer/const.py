@@ -6,7 +6,7 @@ from datetime import time
 
 DOMAIN = "ourgroceries_organizer"
 NAME = "OurGroceries Organizer"
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 
 # Config entry data (credentials only; everything else is overridable options).
 CONF_USERNAME = "username"

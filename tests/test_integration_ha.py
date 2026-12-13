@@ -228,6 +228,25 @@ async def test_config_flow_rejects_invalid_auth(hass) -> None:
     assert result["errors"] == {"base": "invalid_auth"}
 
 
+async def test_config_flow_shows_clear_error_on_parse_failure(hass) -> None:
+    """A scrape failure shows its own message, not the generic one."""
+    from custom_components.ourgroceries_organizer.pipeline.client import (
+        LoginParseError,
+    )
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}
+    )
+    with patch(FETCH_LISTS, new=AsyncMock(side_effect=LoginParseError())):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {"username": "me@example.com", "password": "secret"},
+        )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "unexpected_response"}
+
+
 async def test_options_flow(hass) -> None:
     """Change lists, mapping and settings through the options flow."""
     entry = MockConfigEntry(
@@ -319,6 +338,33 @@ async def test_setup_and_unload(hass) -> None:
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
     assert not hass.services.has_service(DOMAIN, SERVICE_ORGANIZE)
+
+
+async def test_setup_fails_clearly_on_parse_failure(hass) -> None:
+    """A scrape failure during entry setup marks the entry as failed."""
+    from homeassistant.config_entries import ConfigEntryState
+
+    from custom_components.ourgroceries_organizer.pipeline.client import (
+        LoginParseError,
+    )
+
+    class BrokenLoginClient(FakeGroceryClient):
+        async def async_login(self) -> None:
+            raise LoginParseError("unexpected format")
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={"username": "me@example.com", "password": "secret"},
+        options=dict(OPTIONS),
+        unique_id="me@example.com",
+    )
+    entry.add_to_hass(hass)
+
+    with patch(SETUP_CLIENT, new=BrokenLoginClient):
+        assert not await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.SETUP_ERROR
 
 
 async def _advance(hass, seconds: int) -> None:
