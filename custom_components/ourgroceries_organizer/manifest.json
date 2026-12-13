@@ -1,7 +1,7 @@
 {
   "domain": "ourgroceries_organizer",
   "name": "OurGroceries Organizer",
-  "codeowners": ["@Toposeduto"],
+  "codeowners": [],
   "config_flow": true,
   "documentation": "https://github.com/Toposeduto/OurGroceries-LLM-category-organizer",
   "iot_class": "cloud_polling",

@@ -178,3 +178,7 @@ The pipeline tests need no Home Assistant. The Home Assistant-level tests
 - **Items are not categorized** — the account must already have categories; the integration never creates them, and it only assigns names the LLM returns from the existing list.
 - **Authentication prompt** — the password changed. Complete the re-auth flow; the entry reloads automatically.
 - **OpenRouter errors** — check the key and model in the options; 401 means a bad key, 429/5xx are retried once and then reported in the run statistics and logs.
+
+## License
+
+[MIT](LICENSE)
